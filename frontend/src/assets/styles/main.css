@@ -1,0 +1,77 @@
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+/* Custom base styles */
+@layer base {
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  
+  body {
+    @apply bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 min-h-screen text-white;
+  }
+}
+
+/* Custom components */
+@layer components {
+  .btn-primary {
+    @apply bg-sicbo-red hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl;
+  }
+  
+  .btn-secondary {
+    @apply bg-slate-600 hover:bg-slate-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200;
+  }
+  
+  .btn-success {
+    @apply bg-sicbo-green hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200;
+  }
+  
+  .card {
+    @apply bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-6 shadow-xl;
+  }
+  
+  .dice-face {
+    @apply w-16 h-16 bg-white rounded-lg shadow-lg flex items-center justify-center text-2xl font-bold text-slate-800 border-2 border-slate-200;
+  }
+  
+  .bet-area {
+    @apply relative bg-gradient-to-br from-green-600 to-green-700 rounded-lg p-3 text-white font-semibold text-center cursor-pointer transition-all duration-200 hover:shadow-lg border-2 border-transparent;
+  }
+  
+  .bet-area:hover {
+    @apply border-yellow-400 transform scale-105;
+  }
+  
+  .bet-area.active {
+    @apply border-yellow-400 bg-gradient-to-br from-yellow-500 to-yellow-600 text-slate-900;
+  }
+  
+  .bet-chip {
+    @apply absolute -top-2 -right-2 bg-sicbo-red text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center;
+  }
+}
+
+/* Custom utilities */
+@layer utilities {
+  .text-shadow {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+  
+  .dice-glow {
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+  }
+  
+  .winning-glow {
+    animation: winningPulse 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes winningPulse {
+  from {
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+  }
+  to {
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.8);
+  }
+}

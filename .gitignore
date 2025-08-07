@@ -45,3 +45,5 @@ go.work
 # Temporary files
 tmp/
 temp/
+
+frontend/node_modules

@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Development
+  postgres:
+    image: postgres:15-alpine
+    container_name: sicbo-postgres-dev
+    environment:
+      POSTGRES_DB: sicbo
+      POSTGRES_USER: sicbo_user
+      POSTGRES_PASSWORD: sicbo_password
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sicbo_user -d sicbo"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  postgres_dev_data:
+    driver: local
+
+networks:
+  default:
+    name: sicbo-dev-network
+    driver: bridge

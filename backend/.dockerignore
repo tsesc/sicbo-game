@@ -1,0 +1,39 @@
+# Git
+.git
+.gitignore
+README.md
+
+# Development files
+.env
+.env.local
+.env.development
+.env.test
+
+# Documentation
+docs/
+*.md
+
+# Tests
+*_test.go
+tests/
+
+# Build artifacts
+main
+*.exe
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Docker
+Dockerfile
+.dockerignore

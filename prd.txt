@@ -1,0 +1,25 @@
+做一款骰寶網頁單人遊戲
+後端使用golang 最新版
+
+框架使用gin 並且使用ent 管理資料庫migration
+
+前端使用vue js 製作投注畫面
+
+資料庫使用postgresql用來儲存賽局紀錄
+
+最後使用docker compose 執行起來
+
+開發要求：
+使用最易於維護的架構
+開發和後續維護都留下markdown file 說明
+function搭配comment 說明
+後端每一個功能都實作unit test
+
+folder結構建議是backend 一個， frontend 一個。 devops一個
+如果有更好的建議可以參考執行
+
+
+
+
+
+start: 2025-8-7 17:00:00

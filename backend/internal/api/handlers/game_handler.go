@@ -289,3 +289,43 @@ func (h *GameHandler) GetGameHistory(c *gin.Context) {
 		"count":   len(history),
 	})
 }
+
+// ResetRoundRequest represents the request to reset a game round
+type ResetRoundRequest struct {
+	GameID string `json:"game_id" binding:"required"`
+}
+
+// ResetRound resets a finished game session to accept new bets
+func (h *GameHandler) ResetRound(c *gin.Context) {
+	var req ResetRoundRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid request format: " + err.Error(),
+		})
+		return
+	}
+
+	// Parse game session ID
+	gameSessionID, err := uuid.Parse(req.GameID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid game ID format",
+		})
+		return
+	}
+
+	// Reset the game round
+	gameSession, err := h.gameService.ResetGameRound(c.Request.Context(), gameSessionID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"game_id": gameSession.ID.String(),
+		"status":  gameSession.Status,
+		"message": "Game round reset successfully",
+	})
+}

@@ -28,6 +28,7 @@ func SetupRoutes(router *gin.Engine, client *ent.Client) {
 			game.POST("/new", gameHandler.NewGame)
 			game.POST("/bet", gameHandler.PlaceBet)
 			game.POST("/roll", gameHandler.RollDice)
+			game.POST("/reset", gameHandler.ResetRound)
 			game.GET("/history", gameHandler.GetGameHistory)
 		}
 

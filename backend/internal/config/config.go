@@ -25,8 +25,8 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		ServerPort:  getEnv("SERVER_PORT", "8080"),
-		DatabaseURL: getEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/sicbo?sslmode=disable"),
+		ServerPort:  getEnv("PORT", getEnv("SERVER_PORT", "8080")),
+		DatabaseURL: buildDatabaseURL(),
 		Environment: getEnv("ENVIRONMENT", "development"),
 	}
 
@@ -39,4 +39,23 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
+}
+
+// buildDatabaseURL constructs database URL from individual components or uses DATABASE_URL
+func buildDatabaseURL() string {
+	// Check if DATABASE_URL is provided (for local development or direct deployment)
+	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
+		return dbURL
+	}
+
+	// Build from individual components (for Docker deployment)
+	host := getEnv("DB_HOST", "localhost")
+	port := getEnv("DB_PORT", "5432")
+	user := getEnv("DB_USER", "postgres")
+	password := getEnv("DB_PASSWORD", "postgres")
+	dbName := getEnv("DB_NAME", "sicbo")
+	sslMode := getEnv("DB_SSL_MODE", "disable")
+
+	return fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s", 
+		user, password, host, port, dbName, sslMode)
 }

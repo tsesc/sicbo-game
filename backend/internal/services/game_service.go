@@ -466,6 +466,12 @@ func (s *GameService) GetOrCreatePlayer(ctx context.Context, username string) (*
 	return p, nil
 }
 
+// ResetGameRound is deprecated - we now create new game sessions for each round
+// Keeping this method for backward compatibility, but it's no longer used
+func (s *GameService) ResetGameRound(ctx context.Context, gameSessionID uuid.UUID) (*ent.GameSession, error) {
+	return nil, fmt.Errorf("game round reset is deprecated - please create a new game session instead")
+}
+
 // Helper functions
 
 func randInt(min, max int) int {

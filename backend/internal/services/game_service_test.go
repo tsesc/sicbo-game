@@ -1,11 +1,11 @@
 package services
 
 import (
-	"context"
+	"strings"
 	"testing"
 
+	"github.com/scibo-demo/backend/ent"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // TestGenerateDiceRoll tests the dice roll generation
@@ -43,9 +43,28 @@ func TestGenerateDiceRoll(t *testing.T) {
 	}
 }
 
+// getCategoryFromCode returns the category based on bet type code
+func getCategoryFromCode(code string) string {
+	if strings.HasPrefix(code, "SINGLE_") {
+		return "single"
+	} else if strings.HasPrefix(code, "DOUBLE_") {
+		return "double"
+	} else if strings.HasPrefix(code, "TRIPLE_") {
+		return "triple"
+	} else if code == "ANY_TRIPLE" {
+		return "triple"
+	} else if code == "BIG" || code == "SMALL" {
+		return "size"
+	} else if code == "ODD" || code == "EVEN" {
+		return "parity"
+	} else if strings.HasPrefix(code, "SUM_") {
+		return "sum"
+	}
+	return ""
+}
+
 // TestCalculatePayout tests payout calculation for different bet types
 func TestCalculatePayout(t *testing.T) {
-	ctx := context.Background()
 	
 	testCases := []struct {
 		name        string
@@ -66,7 +85,7 @@ func TestCalculatePayout(t *testing.T) {
 			betAmount: 100,
 			betOdds: 1.0,
 			expectWin: true,
-			expectPayout: 100,
+			expectPayout: 200, // Stake 100 + winnings 100
 		},
 		{
 			name: "Big bet loses on triple",
@@ -87,7 +106,7 @@ func TestCalculatePayout(t *testing.T) {
 			betAmount: 100,
 			betOdds: 1.0,
 			expectWin: true,
-			expectPayout: 100,
+			expectPayout: 200, // Stake 100 + winnings 100
 		},
 		// Sum bet tests
 		{
@@ -98,7 +117,7 @@ func TestCalculatePayout(t *testing.T) {
 			betAmount: 10,
 			betOdds: 60.0,
 			expectWin: true,
-			expectPayout: 600,
+			expectPayout: 610, // Stake 10 + winnings 600
 		},
 		// Triple bet tests
 		{
@@ -109,7 +128,7 @@ func TestCalculatePayout(t *testing.T) {
 			betAmount: 10,
 			betOdds: 180.0,
 			expectWin: true,
-			expectPayout: 1800,
+			expectPayout: 1810, // Stake 10 + winnings 1800
 		},
 		{
 			name: "Any triple wins",
@@ -119,7 +138,48 @@ func TestCalculatePayout(t *testing.T) {
 			betAmount: 10,
 			betOdds: 30.0,
 			expectWin: true,
-			expectPayout: 300,
+			expectPayout: 310, // Stake 10 + winnings 300
+		},
+		// Single dice tests
+		{
+			name: "Single dice - one match",
+			roll: &DiceRoll{Dice1: 4, Dice2: 2, Dice3: 3, Total: 9, CombinationType: "normal"},
+			betTypeCode: "SINGLE_4",
+			betValue: "4",
+			betAmount: 100,
+			betOdds: 1.0, // Default odds, should be overridden to 1x
+			expectWin: true,
+			expectPayout: 200, // Stake 100 + winnings 100
+		},
+		{
+			name: "Single dice - two matches",
+			roll: &DiceRoll{Dice1: 4, Dice2: 4, Dice3: 3, Total: 11, CombinationType: "double"},
+			betTypeCode: "SINGLE_4",
+			betValue: "4",
+			betAmount: 100,
+			betOdds: 1.0, // Default odds, should be overridden to 2x
+			expectWin: true,
+			expectPayout: 300, // Stake 100 + winnings 200
+		},
+		{
+			name: "Single dice - three matches",
+			roll: &DiceRoll{Dice1: 5, Dice2: 5, Dice3: 5, Total: 15, CombinationType: "triple"},
+			betTypeCode: "SINGLE_5",
+			betValue: "5",
+			betAmount: 100,
+			betOdds: 1.0, // Default odds, should be overridden to 3x
+			expectWin: true,
+			expectPayout: 400, // Stake 100 + winnings 300
+		},
+		{
+			name: "Single dice - no match",
+			roll: &DiceRoll{Dice1: 1, Dice2: 2, Dice3: 3, Total: 6, CombinationType: "small"},
+			betTypeCode: "SINGLE_4",
+			betValue: "4",
+			betAmount: 100,
+			betOdds: 1.0,
+			expectWin: false,
+			expectPayout: 0,
 		},
 		// Odd/Even tests
 		{
@@ -130,7 +190,7 @@ func TestCalculatePayout(t *testing.T) {
 			betAmount: 50,
 			betOdds: 1.0,
 			expectWin: true,
-			expectPayout: 50,
+			expectPayout: 100, // Stake 50 + winnings 50
 		},
 		{
 			name: "Even bet wins",
@@ -140,27 +200,32 @@ func TestCalculatePayout(t *testing.T) {
 			betAmount: 50,
 			betOdds: 1.0,
 			expectWin: true,
-			expectPayout: 50,
+			expectPayout: 100, // Stake 50 + winnings 50
 		},
 	}
 	
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			// Note: This is a simplified test without actual database entities
-			// In a real test, you would create mock entities or use a test database
-			_ = ctx // context would be used with real database
+			// Create a mock service
+			service := &GameService{}
 			
-			// For now, we just verify the test cases are structured correctly
-			require.NotNil(t, tc.roll)
-			require.NotEmpty(t, tc.betTypeCode)
-			require.Greater(t, tc.betAmount, 0.0)
-			require.Greater(t, tc.betOdds, 0.0)
-			
-			if tc.expectWin {
-				assert.Equal(t, tc.expectPayout, tc.betAmount*tc.betOdds)
-			} else {
-				assert.Equal(t, tc.expectPayout, 0.0)
+			// Create mock bet and bet type
+			bet := &ent.Bet{
+				Amount: tc.betAmount,
+				Odds: tc.betOdds,
+				Edges: ent.BetEdges{
+					BetType: &ent.BetType{
+						Code: tc.betTypeCode,
+						Category: getCategoryFromCode(tc.betTypeCode),
+					},
+				},
 			}
+			
+			// Test the calculatePayout function
+			win, payout := service.calculatePayout(tc.roll, bet)
+			
+			assert.Equal(t, tc.expectWin, win, "Win status mismatch")
+			assert.Equal(t, tc.expectPayout, payout, "Payout amount mismatch")
 		})
 	}
 }

@@ -336,6 +336,7 @@ func (s *GameService) calculatePayout(roll *DiceRoll, b *ent.Bet) (bool, float64
 	}
 
 	isWin := false
+	payoutMultiplier := b.Odds // Default to the bet type's odds
 	
 	switch betType.Category {
 	case "size":
@@ -372,14 +373,8 @@ func (s *GameService) calculatePayout(roll *DiceRoll, b *ent.Bet) (bool, float64
 		}
 		if count > 0 {
 			isWin = true
-			// Adjust odds based on count
-			if count == 1 {
-				b.Odds = 1.0
-			} else if count == 2 {
-				b.Odds = 2.0
-			} else if count == 3 {
-				b.Odds = 3.0
-			}
+			// Single dice payouts: 1:1 for one match, 2:1 for two, 3:1 for three
+			payoutMultiplier = float64(count)
 		}
 	
 	case "double":
@@ -435,7 +430,8 @@ func (s *GameService) calculatePayout(roll *DiceRoll, b *ent.Bet) (bool, float64
 	}
 
 	if isWin {
-		return true, b.Amount * b.Odds
+		// Return stake + winnings (stake * multiplier)
+		return true, b.Amount + (b.Amount * payoutMultiplier)
 	}
 	return false, 0
 }

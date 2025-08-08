@@ -32,4 +32,3 @@ yarn-error.log*
 # Docker
 Dockerfile
 .dockerignore
-nginx.conf

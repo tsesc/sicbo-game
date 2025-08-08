@@ -4,61 +4,110 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Sic Bo (骰寶) web game implementation with a single-player mode. The project consists of a Go backend with Vue.js frontend (frontend not yet implemented). The backend provides RESTful APIs for game management, betting, dice rolling, and player history.
+This is a Sic Bo (骰寶) web game implementation with a single-player mode. The project consists of a Go backend with Vue.js frontend. The backend provides RESTful APIs for game management, betting, dice rolling, and player history.
 
 ### Tech Stack
-- **Backend**: Go 1.21+, Gin web framework, Ent ORM, PostgreSQL
+- **Backend**: Go 1.24+, Gin web framework, Ent ORM, PostgreSQL
+- **Frontend**: Vue.js 3, TypeScript, Pinia, Vite, Tailwind CSS
 - **Database**: PostgreSQL 15+ with automatic migrations
 - **API**: RESTful JSON endpoints under `/api/v1/`
+- **Deployment**: Docker Compose with multi-stage builds
 
 ## Key Commands
 
-All commands should be run from the `backend/` directory:
-
-### Development & Testing
+### Backend Development
 ```bash
-# Run server (use this instead of building during development/testing)
-go run cmd/server/main.go
+# Run server from backend/ directory
+cd backend && go run cmd/server/main.go
 # or
-make run
+cd backend && make run
 
 # Run all tests
-go test ./...
+cd backend && go test ./...
 # or 
-make test
+cd backend && make test
 
 # Run specific test package
-go test ./internal/services
-go test ./internal/api/handlers
+cd backend && go test ./internal/services
+cd backend && go test ./internal/api/handlers
 
 # Run tests with verbose output
-go test -v ./internal/services
+cd backend && go test -v ./internal/services
 
 # Generate Ent code after schema changes
-go generate ./ent
+cd backend && go generate ./ent
 # or
-make generate
+cd backend && make generate
 
 # Clean dependencies
-go mod tidy
+cd backend && go mod tidy
 ```
 
-### Database Setup
+### Frontend Development
 ```bash
-# Start PostgreSQL via Docker
-docker-compose up -d postgres
+# Install dependencies
+cd frontend && npm install
 
-# Database migrations happen automatically on server startup
-# Check .env.example for connection settings
+# Run development server (Vite with hot reload)
+cd frontend && npm run dev
+
+# Build for production
+cd frontend && npm run build
+
+# Type checking
+cd frontend && npm run type-check
+
+# Lint and format code
+cd frontend && npm run lint
+cd frontend && npm run format
+```
+
+### Docker Deployment
+```bash
+# Build and run all services (PostgreSQL, backend, frontend)
+docker compose up --build -d
+
+# View logs
+docker compose logs -f
+
+# Stop all services
+docker compose down
+
+# Clean up volumes
+docker compose down -v
 ```
 
 ## Architecture Overview
 
-### Layered Architecture
+### Project Structure
+```
+scibo-demo/
+├── backend/                   # Go backend service
+│   ├── cmd/server/            # Application entry point
+│   ├── ent/schema/            # Database schema definitions
+│   ├── internal/              
+│   │   ├── api/handlers/      # HTTP request handlers
+│   │   ├── api/middleware/    # HTTP middleware
+│   │   ├── config/            # Configuration management
+│   │   ├── database/          # Database connection and seeding
+│   │   └── services/          # Business logic layer
+│   └── Dockerfile             # Multi-stage Docker build
+├── frontend/                   # Vue.js frontend application
+│   ├── src/
+│   │   ├── components/        # Vue components
+│   │   ├── stores/            # Pinia state management
+│   │   ├── api/               # API client services
+│   │   └── views/             # Page components
+│   ├── nginx.conf             # Production nginx config
+│   └── Dockerfile             # Multi-stage Docker build
+└── docker-compose.yml         # Multi-service orchestration
+```
+
+### Backend Architecture
 The backend follows a clean architecture pattern:
 
 1. **Handler Layer** (`internal/api/handlers/`): HTTP request/response handling
-2. **Service Layer** (`internal/services/`): Business logic and game rules
+2. **Service Layer** (`internal/services/`): Business logic and game rules  
 3. **Repository Layer** (Ent ORM): Data access and persistence
 4. **Database Layer**: PostgreSQL with 7 main entities
 
@@ -87,29 +136,51 @@ The backend follows a clean architecture pattern:
 
 ### Important Code Patterns
 
-**Ent ORM Usage**:
-- Schema definitions in `ent/schema/`
+**Backend Patterns**:
+- Schema definitions in `backend/ent/schema/`
 - Generated code provides type-safe queries
 - Use transactions for balance updates: `client.Tx(ctx)`
 - Expose `Client` field in services for handler access
-
-**Error Handling**:
 - Return `fmt.Errorf` with context for service layer errors
 - HTTP handlers convert service errors to appropriate status codes
-- Database errors are wrapped with descriptive messages
+
+**Frontend Patterns**:
+- Pinia stores for state management (`frontend/src/stores/`)
+- Composables for reusable logic
+- TypeScript for type safety
+- Tailwind CSS for styling
+- Axios for API calls with interceptors
 
 **Testing Strategy**:
-- Unit tests for services focus on business logic
-- Handler tests use panic recovery for validation testing
-- Mock services with nil clients for HTTP validation tests
-- Test combination logic thoroughly due to complex betting rules
+- Backend: Unit tests for services focus on business logic
+- Backend: Handler tests use panic recovery for validation testing
+- Backend: Mock services with nil clients for HTTP validation tests
+- Backend: Test combination logic thoroughly due to complex betting rules
+- Frontend: Component testing with Vitest (when implemented)
 
 ## Environment Configuration
 
-Copy `.env.example` to `.env` and configure:
-- `SERVER_PORT`: Default 8080
-- `DATABASE_URL`: PostgreSQL connection string
-- `ENVIRONMENT`: development/production
+### Backend Configuration
+Copy `backend/.env.example` to `backend/.env`:
+```bash
+SERVER_PORT=8080
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/sicbo?sslmode=disable
+ENVIRONMENT=development
+```
+
+### Frontend Configuration
+Frontend uses Vite environment variables:
+- Development: `frontend/.env.development`
+- Production: Build-time configuration
+```bash
+VITE_API_BASE_URL=http://localhost:8080/api/v1
+```
+
+### Docker Configuration
+Environment variables are set in `docker-compose.yml`:
+- PostgreSQL credentials
+- Backend database connection
+- Service ports (8080 backend, 8081 frontend, 5432 PostgreSQL)
 
 ## Database Schema Notes
 
@@ -134,3 +205,7 @@ All endpoints are under `/api/v1/` with JSON request/response format:
 - UUIDs are used for all entity IDs
 
 The game supports traditional Sic Bo betting including: big/small (1:1), specific sums (6:1 to 60:1), singles (variable odds), doubles (10:1), triples (30:1 or 180:1), and combinations (6:1).
+
+## Recent Session State Management Fix
+
+The game now creates a new game session for each round instead of resetting existing sessions. This prevents the "game session is not accepting bets" error and duplicate key constraint violations with dice_results. Each game round is independent with its own session ID.

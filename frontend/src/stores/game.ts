@@ -32,6 +32,7 @@ export const useGameStore = defineStore('game', () => {
 
   // Game State
   const gameStatus = ref<'idle' | 'betting' | 'rolling' | 'finished'>('idle')
+  const showRollModal = ref<boolean>(false)
 
   // Computed
   const totalBetAmount = computed(() => {
@@ -265,6 +266,7 @@ export const useGameStore = defineStore('game', () => {
     isLoading,
     error,
     gameStatus,
+    showRollModal,
     
     // Computed
     totalBetAmount,

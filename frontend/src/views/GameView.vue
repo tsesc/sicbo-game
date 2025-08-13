@@ -58,8 +58,8 @@
         </div>
       </div>
 
-      <!-- Game Result Display -->
-      <GameResult v-if="gameStore.diceResult" />
+      <!-- Game Result Display / Roll Modal -->
+      <GameResult v-if="gameStore.diceResult || gameStore.showRollModal" />
 
       <!-- Dice Display -->
       <DiceDisplay />
@@ -94,11 +94,11 @@
             </div>
             
             <button
-              @click="rollDice"
-              :disabled="!gameStore.canRoll"
-              class="btn-primary text-lg px-8 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
+              v-if="gameStore.hasActiveBets && gameStore.gameStatus === 'betting'"
+              @click="gameStore.showRollModal = true"
+              class="btn-primary text-lg px-8 py-3"
             >
-              {{ gameStore.isRolling ? '擲骰中...' : '擲骰子' }}
+              擲骰子
             </button>
           </div>
         </div>
@@ -131,11 +131,4 @@ async function startGame() {
   }
 }
 
-async function rollDice() {
-  try {
-    await gameStore.rollDice()
-  } catch (error) {
-    // Error is handled by the store and displayed in App.vue
-  }
-}
 </script>

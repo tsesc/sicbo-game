@@ -1,12 +1,46 @@
 <template>
   <div 
-    v-if="gameStore.diceResult" 
+    v-if="gameStore.diceResult || gameStore.showRollModal" 
     class="result-container"
     :class="{ 'show': showResult }"
   >
     <div class="result-card">
+      <!-- Betting Phase Content -->
+      <div v-if="gameStore.showRollModal && !gameStore.diceResult" class="betting-phase">
+        <div class="betting-header">
+          <h3 class="betting-title">準備擲骰</h3>
+          <div class="betting-info text-gray-300">
+            {{ gameStore.hasActiveBets ? `已下注 ${gameStore.currentBets.length} 個投注` : '請先下注' }}
+          </div>
+        </div>
+        
+        <div class="betting-total" v-if="gameStore.hasActiveBets">
+          <div class="text-lg text-gray-300">投注總額</div>
+          <div class="text-3xl font-bold text-sicbo-gold">
+            ${{ gameStore.totalBetAmount.toLocaleString() }}
+          </div>
+        </div>
+        
+        <div class="betting-actions">
+          <button
+            @click="rollDice"
+            :disabled="!gameStore.canRoll"
+            class="btn-primary text-xl px-10 py-4 w-full disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ gameStore.isRolling ? '擲骰中...' : '擲骰子' }}
+          </button>
+          
+          <button 
+            @click="closeModal"
+            class="btn-secondary w-full mt-3"
+          >
+            繼續投注
+          </button>
+        </div>
+      </div>
+      
       <!-- Result Header -->
-      <div class="result-header">
+      <div v-if="gameStore.diceResult" class="result-header">
         <h3 class="result-title">遊戲結果</h3>
         <div class="result-dice">
           {{ gameStore.diceResult.dice1 }} - {{ gameStore.diceResult.dice2 }} - {{ gameStore.diceResult.dice3 }}
@@ -14,7 +48,7 @@
       </div>
 
       <!-- Quick Result Summary -->
-      <div class="quick-summary">
+      <div v-if="gameStore.diceResult" class="quick-summary">
         <div class="result-total">
           總點數：<span class="total-value">{{ gameStore.diceResult.total }}</span>
         </div>
@@ -33,7 +67,7 @@
       </div>
 
       <!-- Win/Loss Summary -->
-      <div class="win-loss-summary">
+      <div v-if="gameStore.diceResult" class="win-loss-summary">
         <div class="summary-grid">
           <div class="summary-item">
             <div class="summary-label">投注總額</div>
@@ -58,7 +92,7 @@
       </div>
 
       <!-- Winning Bets Detail -->
-      <div v-if="gameStore.diceResult.wins.length > 0" class="winning-bets">
+      <div v-if="gameStore.diceResult && gameStore.diceResult.wins.length > 0" class="winning-bets">
         <h4 class="wins-title">中獎項目</h4>
         <div class="wins-list">
           <div 
@@ -82,7 +116,7 @@
       </div>
 
       <!-- No Wins Message -->
-      <div v-else class="no-wins">
+      <div v-else-if="gameStore.diceResult" class="no-wins">
         <div class="no-wins-icon">
           <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
@@ -93,7 +127,7 @@
       </div>
 
       <!-- Action Buttons -->
-      <div class="result-actions">
+      <div v-if="gameStore.diceResult" class="result-actions">
         <button 
           @click="startNewRound"
           class="btn-primary"
@@ -178,6 +212,20 @@ async function startNewRound() {
 function viewHistory() {
   router.push('/history')
 }
+
+async function rollDice() {
+  try {
+    await gameStore.rollDice()
+    gameStore.showRollModal = false
+  } catch (error) {
+    // Error is handled by the store and displayed in App.vue
+  }
+}
+
+function closeModal() {
+  gameStore.showRollModal = false
+  showResult.value = false
+}
 </script>
 
 <style scoped>
@@ -250,6 +298,30 @@ function viewHistory() {
 
 .tag.triple {
   @apply bg-sicbo-gold text-black font-bold;
+}
+
+.betting-phase {
+  @apply text-center py-8;
+}
+
+.betting-header {
+  @apply mb-6;
+}
+
+.betting-title {
+  @apply text-2xl font-bold text-white mb-2;
+}
+
+.betting-info {
+  @apply text-gray-300;
+}
+
+.betting-total {
+  @apply mb-8;
+}
+
+.betting-actions {
+  @apply px-4;
 }
 
 .win-loss-summary {
